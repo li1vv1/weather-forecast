@@ -463,8 +463,9 @@ input:focus-visible {
 }
 
 .forecast__day-temperature strong {
-    color: #5f337c;
-    font-size: 19px;
+    color: inherit;
+    font-size: inherit;
+    font-weight: normal;
 }
 
 .forecast__stats {
