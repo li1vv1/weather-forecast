@@ -1,0 +1,123 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 32px 16px;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background-color: #fff8f3;
+    color: #594b53;
+}
+
+.weather {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px;
+    border: 2px solid #f3dce4;
+    border-radius: 28px;
+    background-color: #ffffff;
+    box-shadow: 0 8px 32px rgba(120, 85, 105, 0.08);
+}
+
+.weather__title {
+    margin: 0 0 12px;
+    font-size: 36px;
+    color: #886b91;
+}
+
+.weather__description {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.5;
+    color: #80717b;
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 20px 12px;
+    }
+
+    .weather {
+        padding: 24px 20px;
+        border-radius: 20px;
+    }
+
+    .weather__title {
+        font-size: 28px;
+    }
+
+    .weather__description {
+        font-size: 16px;
+    }
+}
+
+.weather__header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.weather__logo {
+    width: 88px;
+    height: 88px;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+@media (max-width: 480px) {
+    .weather__header {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
+.city-form {
+    margin-top: 32px;
+}
+
+.city-form label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+.city-form__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.city-form__input,
+.city-form__button {
+    padding: 12px 16px;
+    border-radius: 14px;
+    font: inherit;
+}
+
+.city-form__input {
+    flex: 1 1 200px;
+    min-width: 0;
+    border: 2px solid #eddfeb;
+    background-color: #fffcff;
+    color: #594b53;
+}
+
+.city-form__button {
+    flex: 0 1 auto;
+    border: 2px solid transparent;
+    background-color: #eee3f5;
+    color: #594b53;
+    cursor: pointer;
+}
+
+.city-form__button:hover {
+    background-color: #e1d3eb;
+}
+
+.city-form__input:focus-visible,
+.city-form__button:focus-visible {
+    outline: 2px solid #886b91;
+    outline-offset: 3px;
+}
