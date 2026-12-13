@@ -1,5 +1,36 @@
 const weatherData = {
     geocodingUrl: "https://geocoding-api.open-meteo.com/v1/search",
     forecastUrl: "https://api.open-meteo.com/v1/forecast",
-    citiesKey: "weather-cities"
+    citiesKey: "weather-cities",
+    activeCityKey: "weather-active-city",
+    conditions: {
+        0: { text: "Ясно", icon: "sun" },
+        1: { text: "Преимущественно ясно", icon: "sun" },
+        2: { text: "Переменная облачность", icon: "partly" },
+        3: { text: "Пасмурно", icon: "cloud" },
+        45: { text: "Туман", icon: "fog" },
+        48: { text: "Туман с изморозью", icon: "fog" },
+        51: { text: "Небольшая морось", icon: "rain" },
+        53: { text: "Морось", icon: "rain" },
+        55: { text: "Сильная морось", icon: "rain" },
+        56: { text: "Слабая переохлаждённая морось", icon: "rain" },
+        57: { text: "Переохлаждённая морось", icon: "rain" },
+        61: { text: "Небольшой дождь", icon: "rain" },
+        63: { text: "Дождь", icon: "rain" },
+        65: { text: "Сильный дождь", icon: "rain" },
+        66: { text: "Слабый переохлаждённый дождь", icon: "rain" },
+        67: { text: "Переохлаждённый дождь", icon: "rain" },
+        71: { text: "Небольшой снег", icon: "snow" },
+        73: { text: "Снег", icon: "snow" },
+        75: { text: "Сильный снег", icon: "snow" },
+        77: { text: "Снежные зёрна", icon: "snow" },
+        80: { text: "Небольшой ливень", icon: "rain" },
+        81: { text: "Ливень", icon: "rain" },
+        82: { text: "Сильный ливень", icon: "rain" },
+        85: { text: "Небольшой снежный ливень", icon: "snow" },
+        86: { text: "Сильный снежный ливень", icon: "snow" },
+        95: { text: "Гроза", icon: "storm" },
+        96: { text: "Гроза с градом", icon: "storm" },
+        99: { text: "Сильная гроза с градом", icon: "storm" }
+    }
 };
