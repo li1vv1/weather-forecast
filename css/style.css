@@ -121,3 +121,14 @@ body {
     outline: 2px solid #886b91;
     outline-offset: 3px;
 }
+
+.city-form__message {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #80717b;
+}
+
+.city-form__message:empty {
+    display: none;
+}
