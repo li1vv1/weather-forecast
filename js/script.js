@@ -338,4 +338,83 @@ cityForm.addEventListener("submit", async function (event) {
     }
 });
 
-restoreCities();
+function getLocation() {
+    return new Promise(function (resolve, reject) {
+        navigator.geolocation.getCurrentPosition(
+            resolve,
+            function (error) {
+                if (error.code === 1) {
+                    reject(new Error(
+                        "Доступ к местоположению запрещён. Добавь город вручную."
+                    ));
+                } else {
+                    reject(new Error(
+                        "Не удалось определить местоположение. Добавь город вручную."
+                    ));
+                }
+            },
+            {
+                timeout: 10000
+            }
+        );
+    });
+}
+
+async function initializeWeather() {
+    await restoreCities();
+
+    if (addedCities.length > 0) {
+        return;
+    }
+
+    if (!navigator.geolocation) {
+        cityMessage.textContent =
+            "Геолокация недоступна. Добавь город вручную.";
+        return;
+    }
+
+    cityInput.disabled = true;
+    addCityButton.disabled = true;
+    cityMessage.textContent = "Определяем местоположение...";
+
+    let currentCity = null;
+
+    try {
+        const position = await getLocation();
+
+        currentCity = {
+            id: "current-location",
+            name: "Текущее местоположение",
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude
+        };
+
+        addedCities.push(currentCity);
+
+        cityMessage.textContent = "Загружаем прогноз...";
+
+        const weather = await getWeather(currentCity);
+        renderWeather(currentCity, weather);
+
+        cityMessage.textContent = "";
+    } catch (error) {
+        cityMessage.textContent = error.message;
+
+        if (currentCity !== null) {
+            const errorCard = document.createElement("article");
+            errorCard.className = "forecast";
+            errorCard.textContent =
+                "Текущее местоположение: не удалось загрузить погоду.";
+            citiesContainer.append(errorCard);
+        }
+    } finally {
+        cityInput.disabled = false;
+        addCityButton.disabled = false;
+
+        if (currentCity !== null) {
+            saveCities();
+        }
+    }
+}
+
+initializeWeather();
