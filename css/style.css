@@ -132,3 +132,56 @@ body {
 .city-form__message:empty {
     display: none;
 }
+
+.weather__cities {
+    display: grid;
+    gap: 24px;
+    margin-top: 24px;
+}
+
+.forecast {
+    padding: 24px;
+    border: 1px solid #eddfeb;
+    border-radius: 20px;
+    background-color: #fffcff;
+}
+
+.forecast__title {
+    margin: 0;
+    font-size: 22px;
+    overflow-wrap: anywhere;
+}
+
+.forecast__current {
+    margin: 16px 0;
+    font-size: 28px;
+    font-weight: bold;
+    color: #886b91;
+}
+
+.forecast__days {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+}
+
+.forecast__day {
+    padding: 16px;
+    border-radius: 16px;
+    background-color: #f5eef9;
+}
+
+.forecast__day h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+}
+
+.forecast__day p {
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.city-form__button:disabled {
+    cursor: wait;
+}
