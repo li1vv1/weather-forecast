@@ -417,4 +417,60 @@ async function initializeWeather() {
     }
 }
 
+const refreshButton = document.createElement("button");
+refreshButton.className = "city-form__button";
+refreshButton.type = "button";
+refreshButton.textContent = "Обновить";
+cityControls.append(refreshButton);
+
+async function refreshWeather() {
+    if (cityInput.disabled) {
+        return;
+    }
+
+    if (addedCities.length === 0) {
+        cityMessage.textContent = "Сначала добавь город.";
+        return;
+    }
+
+    clearTimeout(searchTimer);
+    searchVersion++;
+
+    refreshButton.disabled = true;
+    cityInput.disabled = true;
+    addCityButton.disabled = true;
+
+    cityMessage.textContent = "Обновляем погоду...";
+    citiesContainer.replaceChildren();
+
+    let hasErrors = false;
+
+    try {
+        for (const city of addedCities) {
+            try {
+                const weather = await getWeather(city);
+                renderWeather(city, weather);
+            } catch {
+                hasErrors = true;
+
+                const errorCard = document.createElement("article");
+                errorCard.className = "forecast";
+                errorCard.textContent =
+                    getCityLabel(city) + ": не удалось загрузить погоду.";
+                citiesContainer.append(errorCard);
+            }
+        }
+
+        cityMessage.textContent = hasErrors
+            ? "Не удалось обновить все прогнозы. Попробуй ещё раз."
+            : "Прогноз обновлён.";
+    } finally {
+        refreshButton.disabled = false;
+        cityInput.disabled = false;
+        addCityButton.disabled = false;
+    }
+}
+
+refreshButton.addEventListener("click", refreshWeather);
+
 initializeWeather();
