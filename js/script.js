@@ -54,6 +54,12 @@ addCityButton.type = "submit";
 addCityButton.textContent = "Добавить";
 cityControls.append(addCityButton);
 
+const refreshButton = document.createElement("button");
+refreshButton.className = "city-form__button";
+refreshButton.type = "button";
+refreshButton.textContent = "Обновить";
+cityControls.append(refreshButton);
+
 const cityOptions = document.createElement("datalist");
 cityOptions.id = "city-options";
 cityForm.append(cityOptions);
@@ -64,6 +70,11 @@ const cityMessage = document.createElement("p");
 cityMessage.className = "city-form__message";
 cityMessage.setAttribute("role", "status");
 cityForm.append(cityMessage);
+
+const cityTabs = document.createElement("nav");
+cityTabs.className = "city-tabs";
+cityTabs.setAttribute("aria-label", "Выбор города");
+main.append(cityTabs);
 
 const citiesContainer = document.createElement("section");
 citiesContainer.className = "weather__cities";
@@ -76,6 +87,7 @@ let cityMatches = [];
 let selectedCity = null;
 let searchTimer = null;
 let searchVersion = 0;
+let activeCityId = null;
 
 function getCityLabel(city) {
     return [city.name, city.admin1, city.country]
@@ -130,6 +142,53 @@ function formatTemperature(value) {
         : "нет данных";
 }
 
+function showCity(cityId) {
+    activeCityId = String(cityId);
+
+    Array.from(citiesContainer.children).forEach(function (card) {
+        card.hidden = card.dataset.cityId !== activeCityId;
+    });
+
+    Array.from(cityTabs.children).forEach(function (button) {
+        const isActive = button.dataset.cityId === activeCityId;
+
+        button.classList.toggle("city-tabs__button--active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+    });
+}
+
+function appendCityCard(city, card) {
+    const cityId = String(city.id);
+    card.dataset.cityId = cityId;
+    citiesContainer.append(card);
+
+    const existingButton = Array.from(cityTabs.children).find(
+        function (button) {
+            return button.dataset.cityId === cityId;
+        }
+    );
+
+    if (!existingButton) {
+        const button = document.createElement("button");
+        button.className = "city-tabs__button";
+        button.type = "button";
+        button.textContent = getCityLabel(city);
+        button.dataset.cityId = cityId;
+
+        button.addEventListener("click", function () {
+            showCity(cityId);
+        });
+
+        cityTabs.append(button);
+    }
+
+    if (activeCityId === null) {
+        activeCityId = cityId;
+    }
+
+    showCity(activeCityId);
+}
+
 function renderWeather(city, weather) {
     const card = document.createElement("article");
     card.className = "forecast";
@@ -174,7 +233,7 @@ function renderWeather(city, weather) {
         days.append(day);
     });
 
-    citiesContainer.append(card);
+    appendCityCard(city, card);
 }
 
 function saveCities() {
@@ -230,12 +289,139 @@ async function restoreCities() {
                 errorCard.className = "forecast";
                 errorCard.textContent =
                     getCityLabel(city) + ": не удалось загрузить погоду.";
-                citiesContainer.append(errorCard);
+                appendCityCard(city, errorCard);
             }
         }
 
         cityMessage.textContent = "";
     } finally {
+        cityInput.disabled = false;
+        addCityButton.disabled = false;
+    }
+}
+
+function getLocation() {
+    return new Promise(function (resolve, reject) {
+        navigator.geolocation.getCurrentPosition(
+            resolve,
+            function (error) {
+                if (error.code === 1) {
+                    reject(new Error(
+                        "Доступ к местоположению запрещён. Добавь город вручную."
+                    ));
+                } else {
+                    reject(new Error(
+                        "Не удалось определить местоположение. Добавь город вручную."
+                    ));
+                }
+            },
+            {
+                timeout: 10000
+            }
+        );
+    });
+}
+
+async function initializeWeather() {
+    await restoreCities();
+
+    if (addedCities.length > 0) {
+        return;
+    }
+
+    if (!navigator.geolocation) {
+        cityMessage.textContent =
+            "Геолокация недоступна. Добавь город вручную.";
+        return;
+    }
+
+    cityInput.disabled = true;
+    addCityButton.disabled = true;
+    cityMessage.textContent = "Определяем местоположение...";
+
+    let currentCity = null;
+
+    try {
+        const position = await getLocation();
+
+        currentCity = {
+            id: "current-location",
+            name: "Текущее местоположение",
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude
+        };
+
+        addedCities.push(currentCity);
+
+        cityMessage.textContent = "Загружаем прогноз...";
+
+        const weather = await getWeather(currentCity);
+        renderWeather(currentCity, weather);
+
+        cityMessage.textContent = "";
+    } catch (error) {
+        cityMessage.textContent = error.message;
+
+        if (currentCity !== null) {
+            const errorCard = document.createElement("article");
+            errorCard.className = "forecast";
+            errorCard.textContent =
+                "Текущее местоположение: не удалось загрузить погоду.";
+            appendCityCard(currentCity, errorCard);
+        }
+    } finally {
+        cityInput.disabled = false;
+        addCityButton.disabled = false;
+
+        if (currentCity !== null) {
+            saveCities();
+        }
+    }
+}
+
+async function refreshWeather() {
+    if (cityInput.disabled) {
+        return;
+    }
+
+    if (addedCities.length === 0) {
+        cityMessage.textContent = "Сначала добавь город.";
+        return;
+    }
+
+    clearTimeout(searchTimer);
+    searchVersion++;
+
+    refreshButton.disabled = true;
+    cityInput.disabled = true;
+    addCityButton.disabled = true;
+
+    cityMessage.textContent = "Обновляем погоду...";
+    citiesContainer.replaceChildren();
+
+    let hasErrors = false;
+
+    try {
+        for (const city of addedCities) {
+            try {
+                const weather = await getWeather(city);
+                renderWeather(city, weather);
+            } catch {
+                hasErrors = true;
+
+                const errorCard = document.createElement("article");
+                errorCard.className = "forecast";
+                errorCard.textContent =
+                    getCityLabel(city) + ": не удалось загрузить погоду.";
+                appendCityCard(city, errorCard);
+            }
+        }
+
+        cityMessage.textContent = hasErrors
+            ? "Не удалось обновить все прогнозы. Попробуй ещё раз."
+            : "Прогноз обновлён.";
+    } finally {
+        refreshButton.disabled = false;
         cityInput.disabled = false;
         addCityButton.disabled = false;
     }
@@ -321,6 +507,7 @@ cityForm.addEventListener("submit", async function (event) {
         const weather = await getWeather(city);
 
         renderWeather(city, weather);
+        showCity(city.id);
         addedCities.push(city);
 
         cityForm.reset();
@@ -337,139 +524,6 @@ cityForm.addEventListener("submit", async function (event) {
         cityInput.disabled = false;
     }
 });
-
-function getLocation() {
-    return new Promise(function (resolve, reject) {
-        navigator.geolocation.getCurrentPosition(
-            resolve,
-            function (error) {
-                if (error.code === 1) {
-                    reject(new Error(
-                        "Доступ к местоположению запрещён. Добавь город вручную."
-                    ));
-                } else {
-                    reject(new Error(
-                        "Не удалось определить местоположение. Добавь город вручную."
-                    ));
-                }
-            },
-            {
-                timeout: 10000
-            }
-        );
-    });
-}
-
-async function initializeWeather() {
-    await restoreCities();
-
-    if (addedCities.length > 0) {
-        return;
-    }
-
-    if (!navigator.geolocation) {
-        cityMessage.textContent =
-            "Геолокация недоступна. Добавь город вручную.";
-        return;
-    }
-
-    cityInput.disabled = true;
-    addCityButton.disabled = true;
-    cityMessage.textContent = "Определяем местоположение...";
-
-    let currentCity = null;
-
-    try {
-        const position = await getLocation();
-
-        currentCity = {
-            id: "current-location",
-            name: "Текущее местоположение",
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude
-        };
-
-        addedCities.push(currentCity);
-
-        cityMessage.textContent = "Загружаем прогноз...";
-
-        const weather = await getWeather(currentCity);
-        renderWeather(currentCity, weather);
-
-        cityMessage.textContent = "";
-    } catch (error) {
-        cityMessage.textContent = error.message;
-
-        if (currentCity !== null) {
-            const errorCard = document.createElement("article");
-            errorCard.className = "forecast";
-            errorCard.textContent =
-                "Текущее местоположение: не удалось загрузить погоду.";
-            citiesContainer.append(errorCard);
-        }
-    } finally {
-        cityInput.disabled = false;
-        addCityButton.disabled = false;
-
-        if (currentCity !== null) {
-            saveCities();
-        }
-    }
-}
-
-const refreshButton = document.createElement("button");
-refreshButton.className = "city-form__button";
-refreshButton.type = "button";
-refreshButton.textContent = "Обновить";
-cityControls.append(refreshButton);
-
-async function refreshWeather() {
-    if (cityInput.disabled) {
-        return;
-    }
-
-    if (addedCities.length === 0) {
-        cityMessage.textContent = "Сначала добавь город.";
-        return;
-    }
-
-    clearTimeout(searchTimer);
-    searchVersion++;
-
-    refreshButton.disabled = true;
-    cityInput.disabled = true;
-    addCityButton.disabled = true;
-
-    cityMessage.textContent = "Обновляем погоду...";
-    citiesContainer.replaceChildren();
-
-    let hasErrors = false;
-
-    try {
-        for (const city of addedCities) {
-            try {
-                const weather = await getWeather(city);
-                renderWeather(city, weather);
-            } catch {
-                hasErrors = true;
-
-                const errorCard = document.createElement("article");
-                errorCard.className = "forecast";
-                errorCard.textContent =
-                    getCityLabel(city) + ": не удалось загрузить погоду.";
-                citiesContainer.append(errorCard);
-            }
-        }
-
-        cityMessage.textContent = hasErrors
-            ? "Не удалось обновить все прогнозы. Попробуй ещё раз."
-            : "Прогноз обновлён.";
-    } finally {
-        refreshButton.disabled = false;
-        cityInput.disabled = false;
-        addCityButton.disabled = false;
-    }
-}
 
 refreshButton.addEventListener("click", refreshWeather);
 

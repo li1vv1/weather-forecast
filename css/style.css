@@ -185,3 +185,41 @@ body {
 .city-form__button:disabled {
     cursor: wait;
 }
+
+.city-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.city-tabs:empty {
+    display: none;
+}
+
+.city-tabs__button {
+    max-width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #eddfeb;
+    border-radius: 14px;
+    background-color: #fffcff;
+    color: #594b53;
+    font: inherit;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.city-tabs__button:hover {
+    background-color: #f5eef9;
+}
+
+.city-tabs__button--active {
+    border-color: #886b91;
+    background-color: #eee3f5;
+    font-weight: bold;
+}
+
+.city-tabs__button:focus-visible {
+    outline: 2px solid #886b91;
+    outline-offset: 3px;
+}
